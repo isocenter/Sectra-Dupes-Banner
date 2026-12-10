@@ -24,7 +24,6 @@ import os
 import time
 import unicodedata
 from contextlib import asynccontextmanager
-from urllib.parse import quote
 
 import httpx
 from starlette.applications import Starlette
@@ -67,10 +66,6 @@ class Settings:
     FUZZY_THRESHOLD: float = float(_str("FUZZY_THRESHOLD", "0.8"))
     # Banner-Zahlen je PatientId so lange wiederverwenden (0 = aus)
     BANNER_CACHE_SECONDS: float = float(_str("BANNER_CACHE_SECONDS", "300"))
-
-    # Aus dem IDS7-Startlink (sectra:?url=…&softwareUrl=…); leer = keine „In IDS7 öffnen“-Links
-    SECTRA_SERVER_URL: str = _str("SECTRA_SERVER_URL")
-    SECTRA_SOFTWARE_URL: str = _str("SECTRA_SOFTWARE_URL")
 
 
 settings = Settings()
@@ -562,34 +557,7 @@ def _format_name(value: str) -> str:
     return ", ".join(p.strip() for p in value.split("^")[:2] if p.strip())
 
 
-def _sectra_escape(value: str) -> str:
-    """Escaping nach Sectra-Vorgabe: nur A–Z, a–z, 0–9 und . - _ ! ( ) bleiben stehen."""
-    return "".join(
-        c if c.isascii() and (c.isalnum() or c in "._-!()") else "".join(f"%{b:02X}" for b in c.encode())
-        for c in value
-    )
-
-
-def ids7_link(pat_id: str, acc_no: str = "") -> str:
-    """
-    sectra:-Link, mit dem der Sectra Launcher die laufende IDS7 auf Patient bzw. Auftrag umschaltet.
-    Ohne user_id, key und time: die IDS7 übernimmt die angemeldete Sitzung, ohne Sitzung
-    erscheint der Login. "" ohne SECTRA_SERVER_URL oder pat_id.
-    """
-    if not settings.SECTRA_SERVER_URL or not pat_id:
-        return ""
-    # Der Launcher dekodiert urlQuery einmal und reicht den Rest an die IDS7 weiter
-    url_query = "&".join(
-        f"{key}={_sectra_escape(value)}" for key, value in (("pat_id", pat_id), ("acc_no", acc_no)) if value
-    )
-    link = f"sectra:?url={quote(settings.SECTRA_SERVER_URL, safe=':/')}"
-    if settings.SECTRA_SOFTWARE_URL:
-        link += f"&softwareUrl={quote(settings.SECTRA_SOFTWARE_URL, safe=':/')}"
-    return f"{link}&productId=IDS7&urlQuery={quote(url_query, safe='')}"
-
-
 templates.env.filters.update(dicom_date=_format_date, dicom_time=_format_time, dicom_name=_format_name)
-templates.env.globals.update(ids7_link=ids7_link)
 
 
 @asynccontextmanager

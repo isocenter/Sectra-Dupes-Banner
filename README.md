@@ -45,8 +45,6 @@ Die Seite zeigt drei Gruppen:
 
 Jede Zeile (Name, Geburtsdatum, ID, Anzahl Studien) lässt sich aufklappen und zeigt dann die Studien: Datum, Zeit, Accession, Modalität, Beschreibung. Das Aufklappen kostet keine weitere PACS-Abfrage. Alle Antworten tragen `Cache-Control: no-store`.
 
-Ist `SECTRA_SERVER_URL` gesetzt, trägt jede Patientenzeile und jede Studie mit Accession einen Link **„Suchen“**, der die Patient:in bzw. den Auftrag in der IDS7 öffnet – siehe [In IDS7 öffnen](#in-ids7-öffnen).
-
 | Status | Gerüst (`GET /banner`) | Fragmente (`POST /banner/…`) |
 |--------|------------------------|------------------------------|
 | 200 | `PatientId` im Kontext vorhanden | Normalfall; auch wenn es zur PatientId keine Studien gibt (Hinweis im Fragment) |
@@ -101,22 +99,6 @@ Bewusst kein Treffer: gleicher Nachname mit deutlich anderem Vornamen (`Anna` / 
 - Jede Abfrage ist auf `PACS_RESULT_LIMIT` Studienzeilen begrenzt.
 - Die Banner-Zahlen werden je PatientId `BANNER_CACHE_SECONDS` (Default 5 min) im Speicher gehalten; wiederholtes Öffnen desselben Falls kostet keine PACS-Abfrage. Die Detailseite fragt immer frisch.
 
-## In IDS7 öffnen
-
-Die Links nutzen das `sectra:`-Protokoll des Sectra Launchers mit den Parametern der EPR Integration (URL):
-
-```
-sectra:?url=<SECTRA_SERVER_URL>&softwareUrl=<SECTRA_SOFTWARE_URL>&productId=IDS7&urlQuery=<pat_id=…&acc_no=…>
-```
-
-- `urlQuery` ist doppelt kodiert: die Werte nach Sectra-Vorgabe (nur `A–Z a–z 0–9 . - _ ! ( )` bleiben stehen), der ganze String noch einmal als URL-Parameter. Der Launcher dekodiert einmal und startet `IDS7.exe /url … /urlquery pat_id=…&acc_no=…`.
-- **Kein `user_id`, kein `key`, kein `time`, kein Systempasswort.** Läuft die IDS7 schon, wechselt sie ohne neue Anmeldung; sonst erscheint der Login. Der Link gewährt also nichts, was die Anwender:in nicht ohnehin über die Suche der IDS7 könnte.
-- Eine Suche nach Namen gibt es in der Schnittstelle nicht (`pat_name` füllt nur den Bildimport-Dialog vor), daher immer über die PatientID.
-- Den Wert für `SECTRA_SERVER_URL` und `SECTRA_SOFTWARE_URL` liefert der bestehende IDS7-Startlink. Ohne `SECTRA_SOFTWARE_URL` leitet der Launcher sie aus `url` ab (`…/SectraHealthcareServer` → `…/ids7/`).
-- Voraussetzung: Lizenz „EPR Integration (URL)“ und Rollenrecht „Start IDS7 Application“. Jeder Klick kostet ~1–2 s, weil der Launcher beim Server die Softwareversion prüft.
-
-Getestet mit Win+R an einer Befundungsstation (Dezember 2026): Patient (`pat_id`), Auftrag (`pat_id` + `acc_no`) und Patient ohne `user_id` öffnen in der laufenden IDS7; `pat_name` (auch mit `*`) sucht nicht.
-
 ## Was das PACS kann – und was nicht
 
 Ergebnisse von Tests gegen das produktive PACS (Sectra QIDO-RS, Stand Oktober 2026):
@@ -159,8 +141,6 @@ Felder pro Studie in der schnellen Namenssuche:
 | `EXCLUDED_MODALITIES` | nein | `PX` | kommagetrennte Modalitäten, die nicht zählen; leer = aus |
 | `FUZZY_THRESHOLD` | nein | `0.8` | Mindest-Ähnlichkeit (0–1) je Namensteil für „ähnlicher Name“ auf der Detailseite |
 | `BANNER_CACHE_SECONDS` | nein | `300` | Haltezeit der Banner-Zahlen je PatientId; `0` = aus |
-| `SECTRA_SERVER_URL` | nein | | `url` aus dem IDS7-Startlink, z.B. `https://pacs.uniklinik.de/SectraHealthcareServer`; leer = keine IDS7-Links |
-| `SECTRA_SOFTWARE_URL` | nein | | `softwareUrl` aus dem IDS7-Startlink, z.B. `https://pacs.uniklinik.de/ids7start/` |
 | `LOG_LEVEL` | nein | `INFO` | `DEBUG` loggt je Anfrage den Sectra-Kontext (inkl. PatientId und Suchparametern wie Name), die Banner-Antwort und jede PACS-Abfrage mit Dauer und Zeilenzahl – nur zur Fehlersuche einschalten |
 
 ## Deployment

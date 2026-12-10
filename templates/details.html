@@ -27,7 +27,7 @@
            color: var(--red); padding: 10px 14px; border-radius: 8px; }
   details { background: var(--card); border: 1px solid var(--border); border-radius: 8px;
             margin-bottom: 6px; overflow: hidden; }
-  summary { display: grid; grid-template-columns: 14px 2fr 1fr 1fr 1fr auto; gap: 12px; padding: 9px 12px;
+  summary { display: grid; grid-template-columns: 14px 2fr 1fr 1fr 1fr; gap: 12px; padding: 9px 12px;
             cursor: pointer; list-style: none; }
   summary::-webkit-details-marker { display: none; }
   summary::before { content: "▸"; color: var(--accent); }
@@ -40,9 +40,6 @@
   th { color: var(--muted); font-weight: 500; font-size: 12px; }
   td { color: var(--text-secondary); }
   .num { font-variant-numeric: tabular-nums; }
-  a.ids7 { color: var(--accent); text-decoration: none; white-space: nowrap; font-size: 12px;
-           padding: 1px 8px; border-radius: 6px; border: 1px solid rgba(56, 189, 248, 0.3); }
-  a.ids7:hover { background: rgba(56, 189, 248, 0.12); }
   ::-webkit-scrollbar { width: 8px; height: 8px; }
   ::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.05); border-radius: 4px; }
   ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); border-radius: 4px; }
@@ -122,14 +119,6 @@
       if (done) throw new Error("Antwort unvollständig");
     }
   }
-
-  // Ein Klick im <summary> klappt sonst zusätzlich die Zeile auf bzw. zu
-  document.addEventListener("click", event => {
-    const link = event.target.closest("a.ids7");
-    if (!link) return;
-    event.preventDefault();
-    window.location.href = link.href;
-  });
 
   load("exact");
   load("similar");
